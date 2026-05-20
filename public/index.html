@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watchdog — AI Workflow Health Monitor</title>
+  <meta name="description" content="Real-time webhook health monitor and incident dashboard for agencies running Make.com, n8n, and Zapier automation stacks.">
+  <meta name="theme-color" content="#09090b">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ================================================================== -->
+  <!-- Header                                                              -->
+  <!-- ================================================================== -->
+  <header class="header" id="header">
+    <div class="header__brand">
+      <div class="header__logo">Watch<span>dog</span></div>
+      <span class="header__tagline">Webhook Health Monitor</span>
+    </div>
+    <div class="header__actions">
+      <div class="header__status-badge" id="header-status-badge">
+        <span class="status-dot" id="header-status-dot"></span>
+        <span id="header-status-text">All Systems Operational</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================================================================== -->
+  <!-- Dashboard Grid                                                      -->
+  <!-- ================================================================== -->
+  <main class="dashboard-grid">
+
+    <!-- Card A — System Health ------------------------------------------ -->
+    <section class="card card--health" id="health-card" aria-label="System Health">
+      <span class="card__title">System Health</span>
+      <div class="health__status-row">
+        <span class="status-dot" id="health-dot"></span>
+        <span class="health__status-label" id="health-status-label">Healthy</span>
+      </div>
+      <div class="health__uptime" id="health-uptime">99.98%</div>
+      <p class="health__subtitle" id="health-subtitle">Uptime · All Systems Operational</p>
+      <div class="health__meta">
+        <div class="meta-item">
+          <span class="meta-item__label">Total Errors</span>
+          <span class="meta-item__value" id="meta-total-errors">—</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-item__label">Last Incident</span>
+          <span class="meta-item__value" id="meta-last-incident">—</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-item__label">Make.com</span>
+          <span class="meta-item__value" id="meta-source-make">0</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-item__label">n8n</span>
+          <span class="meta-item__value" id="meta-source-n8n">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card B — Live Error Log ----------------------------------------- -->
+    <section class="card card--logs" id="logs-card" aria-label="Live Error Log">
+      <span class="card__title">Live Error Stream</span>
+      <div class="log-list" id="log-list" role="log" aria-live="polite" tabindex="0">
+        <!-- JS injects .log-entry rows here -->
+      </div>
+    </section>
+
+    <!-- Card C — 14-Day Trend Chart ------------------------------------- -->
+    <section class="card card--chart" id="chart-card" aria-label="14-Day Health Trend">
+      <span class="card__title">14-Day Health</span>
+      <div class="chart-container" id="chart-container">
+        <svg id="health-chart" role="img" aria-label="Error count chart for the last 14 days"></svg>
+      </div>
+      <div class="chart-tooltip" id="chart-tooltip"></div>
+    </section>
+
+    <!-- Card D — Remediation Hub ---------------------------------------- -->
+    <section class="card card--runbooks" id="runbooks-card" aria-label="Remediation Hub">
+      <span class="card__title">Remediation Hub</span>
+      <div class="runbook-list" id="runbook-list">
+
+        <!-- Runbook 1: OAuth Token Mismatch -->
+        <div class="runbook-item" id="runbook-oauth">
+          <button class="runbook-trigger" id="runbook-oauth-trigger" aria-expanded="false" aria-controls="runbook-oauth-content">
+            <span class="runbook-trigger__icon" aria-hidden="true">▶</span>
+            OAuth Token Mismatch
+            <span class="runbook-trigger__severity critical">Critical</span>
+          </button>
+          <div class="runbook-content" id="runbook-oauth-content" role="region">
+            <div class="runbook-content__inner">
+              <p><strong>Cause:</strong> The OAuth2 refresh token has expired or been revoked. This commonly occurs when API providers (Google, HubSpot, Salesforce) rotate tokens after 7–14 days of inactivity.</p>
+              <p><strong>Remediation:</strong></p>
+              <p>1. Re-authenticate the connection in your automation platform.</p>
+              <p>2. If using a service account, run the token refresh script:</p>
+              <pre><code>curl -X POST https://oauth2.googleapis.com/token \
+  -d "client_id=YOUR_CLIENT_ID" \
+  -d "client_secret=YOUR_CLIENT_SECRET" \
+  -d "refresh_token=YOUR_REFRESH_TOKEN" \
+  -d "grant_type=refresh_token"</code></pre>
+              <p>3. Update the credential store in Make.com / n8n with the new <code>access_token</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Runbook 2: Rate Limit Exceeded -->
+        <div class="runbook-item" id="runbook-ratelimit">
+          <button class="runbook-trigger" id="runbook-ratelimit-trigger" aria-expanded="false" aria-controls="runbook-ratelimit-content">
+            <span class="runbook-trigger__icon" aria-hidden="true">▶</span>
+            Rate Limit Exceeded
+            <span class="runbook-trigger__severity warning">Warning</span>
+          </button>
+          <div class="runbook-content" id="runbook-ratelimit-content" role="region">
+            <div class="runbook-content__inner">
+              <p><strong>Cause:</strong> The target API is returning <code>429 Too Many Requests</code>. Your workflow is exceeding the provider's rate window (e.g., Notion: 3 req/s, OpenAI: tier-based).</p>
+              <p><strong>Remediation:</strong></p>
+              <p>1. Add exponential backoff with jitter to your retry logic:</p>
+              <pre><code>// Exponential backoff with jitter
+const delay = Math.min(
+  1000 * Math.pow(2, attempt) + Math.random() * 1000,
+  30000 // max 30s
+);
+await new Promise(r => setTimeout(r, delay));</code></pre>
+              <p>2. In Make.com, enable "Auto-retry" on the HTTP module and set max retries to 3.</p>
+              <p>3. In n8n, configure the retry settings on the node: <code>Settings → Retry On Fail → Wait Between Tries</code>.</p>
+              <p>4. Consider batching requests where the API supports it.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Runbook 3: Payload Schema Error -->
+        <div class="runbook-item" id="runbook-schema">
+          <button class="runbook-trigger" id="runbook-schema-trigger" aria-expanded="false" aria-controls="runbook-schema-content">
+            <span class="runbook-trigger__icon" aria-hidden="true">▶</span>
+            Payload Schema Error
+            <span class="runbook-trigger__severity warning">Warning</span>
+          </button>
+          <div class="runbook-content" id="runbook-schema-content" role="region">
+            <div class="runbook-content__inner">
+              <p><strong>Cause:</strong> The incoming webhook payload does not match the expected schema. Common triggers: upstream form changes, API version bumps, or missing required fields.</p>
+              <p><strong>Remediation:</strong></p>
+              <p>1. Validate the payload structure before processing:</p>
+              <pre><code>// Quick schema check
+function validatePayload(data) {
+  const required = ['email', 'name', 'event_type'];
+  const missing = required.filter(f => !(f in data));
+  if (missing.length) {
+    throw new Error(
+      `Missing fields: ${missing.join(', ')}`
+    );
+  }
+  return true;
+}</code></pre>
+              <p>2. Add a <code>try/catch</code> wrapper around your JSON parse step.</p>
+              <p>3. Log the raw payload to identify structural changes from the upstream source.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Simulate Incident Button -->
+  <button class="btn-simulate" id="btn-simulate" aria-label="Simulate a test incident">
+    ⚡ Simulate Incident
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>

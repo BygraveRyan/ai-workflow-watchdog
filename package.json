@@ -1,0 +1,18 @@
+{
+  "name": "watchdog",
+  "version": "1.0.0",
+  "description": "Real-time webhook health monitor for Make.com, n8n, and Zapier automation stacks.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  },
+  "author": "Ryan Bygrave",
+  "license": "MIT"
+}
