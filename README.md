@@ -1,21 +1,21 @@
 # Watchdog — AI Workflow Health Monitor
 
-> Real-time webhook health monitor and incident dashboard for agencies running Make.com, n8n, and Zapier automation stacks.
+> Real-time webhook health monitor and incident dashboard for teams running Make.com, n8n, and Zapier automation stacks.
 
 **Stack**: Node.js + Express · Vanilla HTML/CSS/JS · Vercel  
 **Design system**: Anti-Gravity 2.0 (Linear/Vercel aesthetic)  
-**Status**: Pre-build — spec complete, ready for implementation
+**Live demo**: [ai-workflow-watchdog.vercel.app](https://ai-workflow-watchdog.vercel.app)
 
 ---
 
 ## What It Does
 
-Agencies paste a single webhook URL into their Make.com/n8n error handlers. Watchdog receives the events, displays live error logs, visualises 14-day health trends, and surfaces remediation runbooks — all in a premium dark-mode dashboard.
+Paste a single webhook URL into your Make.com, n8n, or Zapier error handlers. Watchdog receives the events, displays live error logs, visualises 14-day health trends, and surfaces remediation runbooks — all in a premium dark-mode dashboard.
 
 **Three endpoints:**
 - `POST /api/webhook` — receives error events from Make/n8n/Zapier
-- `GET /api/logs` — feeds the live dashboard
-- `POST /api/simulate` — fires mock error flow for demos
+- `GET /api/logs` — feeds the live dashboard with real-time stats
+- `POST /api/simulate` — fires a mock error flow for demos
 
 ---
 
@@ -39,105 +39,106 @@ Agencies paste a single webhook URL into their Make.com/n8n error handlers. Watc
 
 ---
 
-## Design Specification (AntiGravity 5-Dimension Framework)
+## Design System
 
-### Dimension 1 — Pattern & Layout
-```
-Pattern: Analytics Dashboard → Bento Grid + Actionable Insights
-Focus: Data density with clarity, scannable metrics
-Layout: Modular card system, hierarchical information, real-time updates
-```
+Built with the **Anti-Gravity 2.0** design framework — a Linear/Vercel-inspired dark aesthetic optimised for data-dense developer tooling.
 
-### Dimension 2 — Style & Aesthetic
-```
-Style: Linear/Vercel Aesthetic
-Keywords: Dark mode, subtle borders (1px), high contrast, minimalist, developer-centric
-Use case: Developer tools, SaaS platforms, technical products ✓
-```
+### Palette
 
-### Dimension 3 — Color & Theme
 ```css
-/* Anti-Gravity 2.0 Tokens */
---bg:             #09090b;   /* deep carbon-black */
---surface:        #18181b;   /* card-zinc */
---border:         #27272a;   /* 1px borders */
---text:           #fafafa;
---text-muted:     #a1a1aa;
-
-/* Status signals */
---healthy:        #10b981;   /* emerald — pulsing glow */
---incident:       #f43f5e;   /* rose — warning flash */
---warning:        #f59e0b;   /* amber */
-
-/* Technical: Dark Mode Excellence — 15:1 contrast ratio for text */
+--bg:          #09090b;   /* deep carbon-black    */
+--surface:     #18181b;   /* card-zinc            */
+--border:      #27272a;   /* 1px subtle borders   */
+--text:        #fafafa;   /* 15:1 contrast ratio  */
+--healthy:     #10b981;   /* emerald pulsing glow */
+--incident:    #f43f5e;   /* rose warning flash   */
+--warning:     #f59e0b;   /* amber                */
 ```
 
-### Dimension 4 — Typography
-```
-Headings: Space Grotesk     → technical authority
-Body:     Inter             → precision and clarity
-Mono:     JetBrains Mono    → code snippets in Remediation Hub
-```
+### Typography
+- **Headings:** Space Grotesk — technical authority
+- **Body:** Inter — precision and clarity
+- **Code:** JetBrains Mono — remediation snippets
 
-### Dimension 5 — Animations & Interactions
-```css
-/* Card hover — Lift + Glow border */
-transform: translateY(-4px);
-box-shadow: 0 0 20px rgba(16, 185, 129, 0.15); /* emerald glow */
-transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
-
-/* Error log entries — fade + slide in */
-opacity: 0 → 1;
-transform: translateX(-8px) → translateX(0);
-duration: 300ms ease-out;
-
-/* Status health card — pulse on incident */
-animation: pulse 2s infinite;
-/* colour changes to --incident (#f43f5e) on alert */
-
-/* Beams & Glows on featured cards (Linear-style) */
-background: linear-gradient(90deg, transparent, #10b981, transparent);
-animation: beam 2s infinite;
-```
+### Micro-interactions
+- Card hover lift (`-4px`) with glowing border reveal
+- Error log entries fade + slide in (`300ms ease-out`)
+- Status dot pulses and shifts colour on incident state change
+- Linear-style beam sweep on featured card borders
 
 ---
 
-## Anti-Patterns to Avoid
-- No animations longer than 300ms for interactions
-- No hover-only states (log stream must be keyboard accessible)
-- No layout shifts on new log entry (reserve row height)
-- No pure black `#000` — use `#09090b` to avoid harshness
+## Getting Started
+
+```bash
+# Clone the repo
+git clone https://github.com/BygraveRyan/ai-workflow-watchdog.git
+cd ai-workflow-watchdog
+
+# Install dependencies
+npm install
+
+# Start the dev server
+npm run dev
+# → http://localhost:3000
+```
+
+Click the **⚡ Simulate Incident** button to inject mock errors and watch them stream in live.
 
 ---
 
-## File Structure (Target)
+## Sending Real Webhook Events
+
+Point your automation platform's error handler at the webhook endpoint:
+
+```bash
+curl -X POST https://ai-workflow-watchdog.vercel.app/api/webhook \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "make",
+    "status": 401,
+    "message": "OAuth token expired for Google Sheets module",
+    "severity": "critical"
+  }'
+```
+
+The dashboard will pick up the event on its next polling cycle (~3 seconds).
+
+---
+
+## Project Structure
 
 ```
 watchdog/
-├── server.js           # Express server, 3 endpoints
+├── server.js           # Express server, 3 API routes
 ├── public/
 │   ├── index.html      # Dashboard SPA
 │   ├── style.css       # Anti-Gravity 2.0 design tokens + layout
-│   └── app.js          # Live log polling, chart rendering, runbook accordion
+│   └── app.js          # Polling engine, chart rendering, runbook accordion
 ├── data/
-│   └── logs.json       # In-memory incident store (V1)
+│   └── seed.js         # Realistic demo data generator
 ├── package.json
-├── vercel.json
+├── vercel.json         # Vercel deployment routing
 └── README.md
 ```
 
 ---
 
-## Commercial Context
+## Tech Decisions
 
-This dashboard is the primary sales asset for the **AI Workflow Handover Sprint** service (£2,000–£4,000 per sprint + £500/mo retainer). The Loom demo of Watchdog catching a simulated OAuth failure is the cold outreach hook.
-
-**Path to first money:**
-1. Build → deploy to Vercel → record 3-min Loom
-2. Post LinkedIn build log thread
-3. Message 5 warm contacts using Make/n8n with the demo link
-4. List Upwork gig: "AI Workflow Health Audit + Watchdog setup"
+| Decision | Choice | Rationale |
+|---|---|---|
+| No framework | Vanilla HTML/CSS/JS | Zero build step, pure performance, deploys anywhere |
+| No chart library | Inline SVG | Keeps bundle at zero — the chart is 14 stacked bars |
+| In-memory store | Array (capped at 500) | No database complexity for V1; seed data on startup means the dashboard is never empty |
+| Polling (3s) | `setInterval` | Works on Vercel serverless; visually indistinguishable from real-time at this scale |
 
 ---
 
-*Watchdog V1 | Anti-Gravity 2.0 | Built by Ryan Bygrave*
+## License
+
+MIT
+
+---
+
+*Built by [Ryan Bygrave](https://github.com/BygraveRyan) · Anti-Gravity 2.0*
